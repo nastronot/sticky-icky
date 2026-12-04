@@ -148,8 +148,13 @@ The table shows printed marks with their date. When every included entry is alre
 
 The bulk label must be **pixel-identical** to what the normal Print button sends for the same design and address.
 
-- Either `renderDesignToCanvas` is shown to match `CanvasPreview`'s output (invert, XOR, dither, patterns, the global `gammaCorrect` setting), or the bulk path renders through the same code the preview uses.
-- **Add a test** comparing both paths on a design that has an Address layer.
+- **Fix `renderDesignToCanvas` for real.** Today it ignores two things the on-screen canvas uses:
+  - the global `gammaCorrect` setting
+  - custom fill patterns
+
+  Give it both, so its output matches `CanvasPreview`. The on-screen canvas is the correct reference.
+- **Gallery thumbnails and PNG exports will change** to match what actually prints. That is intended. Do **not** add a flag, a fallback or a compatibility path that keeps the old output.
+- **Add a test** comparing `renderDesignToCanvas` against the preview's output on a design that has an Address layer, a custom pattern, and `gammaCorrect` turned on.
 
 ### Backend
 

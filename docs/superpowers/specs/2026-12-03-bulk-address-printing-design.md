@@ -8,6 +8,14 @@ Matt is sending Christmas cards. He wants to keep a list of addresses in Sticky 
 
 Success: Matt types or pastes the addresses once, presses one button, and gets one correct label per person. Next December he opens the same list and does it again.
 
+**Decided 2026-12-04: the cards are 4×6 postcards with no envelope.** The thermal label sticks straight onto the back of the card. USPS expects the address in a particular place:
+
+- on the **right half** of the back
+- reading **parallel to the 6" side**, so the card is turned sideways
+- with the **bottom ⅝"** left clear for the barcode the sorting machines print
+
+So the label stock must fit in roughly the right half of a 4×6 back. This changes no code: it constrains which label preset Matt picks. Confirm the exact label stock when the cards arrive.
+
 ## Goals
 
 - **Mailing lists** stored in the browser, by name (e.g. "Christmas 2026"). Each entry is one address of up to 7 lines.

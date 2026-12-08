@@ -214,6 +214,15 @@ sudo bash -c 'cat /dev/ttyUSB0 & echo -e "UQ\r\n" > /dev/ttyUSB0; sleep 2; kill 
 - **CUPS raw queue** (`ZebraLP2844`) may exist on the dev box, but the backend bypasses CUPS entirely and writes the serial device directly.
 - **Dithering must be applied before encoding** — the printer has no grayscale capability.
 
+### Print design (learned on the LP2844, filed 2026-12-08)
+
+- **Push levels toward a near-silhouette before dithering.** At 203 DPI mid-tones
+  dither into noise; strong darks and lights survive, greys do not.
+- **Keep art at least 1/8 inch inside a die-cut label's edge.** Closer than that and
+  the cut or the feed drift clips it.
+- Gamma correction (above) makes output darker. Compare a real print before making
+  it any default.
+
 ### Frontend rendering quirks
 
 - **`imageSmoothingEnabled = false` on every offscreen context**, and CSS `image-rendering: pixelated` on the preview. Non-negotiable for 1-bit output; the mechanism and why the dropout is position-dependent are in the vault (`canvas-image-smoothing-destroys-1-bit-output`).

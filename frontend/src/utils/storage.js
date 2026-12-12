@@ -1,7 +1,7 @@
 // IndexedDB-backed storage for designs, label-size presets, app settings
 // (screen DPI, print settings, etc.), and fill patterns.
 //
-// Schema (version 3):
+// Schema (version 4):
 //   db: "sticky_icky"
 //     designs  — keyPath "id"          — every saved design
 //     autosave — (legacy, unused)      — kept to avoid a version bump
@@ -10,10 +10,13 @@
 //                "theme", "accent" — the last two are the appearance
 //                selection; see utils/theme.js)
 //     patterns — keyPath "id"          — fill patterns (defaults + custom)
+//     mailingLists — keyPath "id"      — address lists for bulk printing, one
+//                record per list (shape: see utils/mailingList.js)
 //
 // Version 1→2 migration adds the presets and settings stores and pulls in
 // data from localStorage (thermal_label_presets_v2, thermal_screen_dpi).
 // Version 2→3 adds the patterns store; first-run seeding happens in App.
+// Version 3→4 adds the mailingLists store.
 // The legacy thermal_designs / thermal_autosave localStorage migration from
 // v1 is preserved for users who never opened v1.
 
@@ -21,12 +24,13 @@ import { mapLegacyPatternId } from './patterns.js';
 import { normalizeRotation } from './rotation.js';
 
 const DB_NAME = 'sticky_icky';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 const STORE_DESIGNS = 'designs';
 const STORE_AUTOSAVE = 'autosave';
 const STORE_PRESETS = 'presets';
 const STORE_SETTINGS = 'settings';
 const STORE_PATTERNS = 'patterns';
+const STORE_MAILING_LISTS = 'mailingLists';
 
 // Legacy localStorage keys — read once during migration, then deleted.
 const LEGACY_DESIGNS_KEY = 'thermal_designs';
@@ -73,8 +77,25 @@ function openRawDB() {
           db.createObjectStore(STORE_PATTERNS, { keyPath: 'id' });
         }
       }
+
+      // v3→v4: create mailing lists store
+      if (oldVersion < 4) {
+        if (!db.objectStoreNames.contains(STORE_MAILING_LISTS)) {
+          db.createObjectStore(STORE_MAILING_LISTS, { keyPath: 'id' });
+        }
+      }
     };
-    req.onsuccess = () => resolve(req.result);
+    // Another tab still running an older version holds the database open and
+    // stalls the upgrade; every load would hang with no explanation.
+    req.onblocked = () => {
+      window.alert('Sticky Icky is open in another tab. Close that tab to finish updating.');
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      // Let a newer version in another tab upgrade instead of blocking it.
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     req.onerror = () => reject(req.error);
   });
 }
@@ -461,4 +482,18 @@ export async function savePatternToDB(pattern) {
 
 export async function deletePatternFromDB(id) {
   await dbDelete(STORE_PATTERNS, id);
+}
+
+// ── Mailing lists ─────────────────────────────────────────────────────────────
+
+export async function loadMailingLists() {
+  return dbGetAll(STORE_MAILING_LISTS);
+}
+
+export async function saveMailingList(list) {
+  await dbPut(STORE_MAILING_LISTS, { ...list, updatedAt: Date.now() });
+}
+
+export async function deleteMailingList(id) {
+  await dbDelete(STORE_MAILING_LISTS, id);
 }

@@ -1,10 +1,7 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
-import { renderAddressLayer } from '../utils/renderAddress.js';
-import { renderBigTextLayer } from '../utils/renderBigText.js';
-import { renderImageLayer, makeDitherCache, pruneDitherCache } from '../utils/renderImage.js';
-import { renderTextLayer } from '../utils/renderText.js';
-import { renderFillLayer } from '../utils/renderFill.js';
-import { renderShapeLayer, lineCornerPoints } from '../utils/renderShape.js';
+import { makeDitherCache, pruneDitherCache } from '../utils/renderImage.js';
+import { lineCornerPoints } from '../utils/renderShape.js';
+import { renderLayer } from '../utils/renderDesign.js';
 import { xorComposite } from '../utils/composite.js';
 import { normalizeRotation } from '../utils/rotation.js';
 
@@ -171,18 +168,8 @@ const CanvasPreview = forwardRef(function CanvasPreview(
         // identity when only siblings are patched.
         if (!sizeChanged && lastMap.get(layer.id) === layer) continue;
 
-        if (layer.type === 'bigtext') {
-          await renderBigTextLayer(off, layer);
-        } else if (layer.type === 'address') {
-          await renderAddressLayer(off, layer);
-        } else if (layer.type === 'image') {
-          renderImageLayer(off, layer, ditherCache, gammaCorrect);
-        } else if (layer.type === 'fill') {
-          renderFillLayer(off, layer);
-        } else if (layer.type === 'shape') {
-          renderShapeLayer(off, layer);
-        } else if (layer.type === 'text') {
-          const measured = await renderTextLayer(off, layer);
+        const measured = await renderLayer(off, layer, ditherCache, gammaCorrect);
+        if (layer.type === 'text') {
           if (cancelled) return;
           // Self-correct stale bounding-box dims after fonts load. Stable
           // after one extra render: next pass measures the same dims and

@@ -20,9 +20,9 @@ function triggerDownload(href, filename) {
   a.remove();
 }
 
-async function exportDesignAsPNG(design) {
+async function exportDesignAsPNG(design, gammaCorrect) {
   try {
-    const canvas = await renderDesignToCanvas(design);
+    const canvas = await renderDesignToCanvas(design, gammaCorrect);
     const dataURL = canvas.toDataURL('image/png');
     triggerDownload(dataURL, `${safeFilename(design.name)}.png`);
   } catch (err) {
@@ -56,7 +56,7 @@ function formatBytes(bytes) {
  * then most-recent. Footer shows the current page indicator and the
  * IndexedDB usage / quota via navigator.storage.estimate().
  */
-export default function Gallery({ designs, demoMode = false, onLoad, onDelete, onToggleFavorite, onImport, onClose }) {
+export default function Gallery({ designs, demoMode = false, gammaCorrect, onLoad, onDelete, onToggleFavorite, onImport, onClose }) {
   const importInputRef = useRef(null);
   const handleImportClick = () => importInputRef.current?.click();
   const handleImportFile = async (e) => {
@@ -182,7 +182,7 @@ export default function Gallery({ designs, demoMode = false, onLoad, onDelete, o
                       className="gallery-card-action"
                       aria-label="Download PNG"
                       title="Download PNG"
-                      onClick={e => { e.stopPropagation(); exportDesignAsPNG(design); }}
+                      onClick={e => { e.stopPropagation(); exportDesignAsPNG(design, gammaCorrect); }}
                     >
                       <Download size={14} />
                     </button>

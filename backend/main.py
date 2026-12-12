@@ -69,7 +69,7 @@ async def health():
 
 
 @app.post("/print")
-@limiter.limit("10/minute")
+@limiter.limit("30/minute")
 async def print_label(request: Request, req: PrintRequest):
     if req.width % 8 != 0:
         raise HTTPException(

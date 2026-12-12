@@ -120,7 +120,7 @@ P{copies}\r\n                              — print N copies
 
 - **Non-root container**: backend runs as `printer` (UID 1000, GID 20 / dialout).
 - **Body limits**: nginx `client_max_body_size 1m`; Pydantic caps `bitmap` at 1 MB base64. An 832×2400 1-bit bitmap is ~62 KB base64.
-- **Rate limiting**: `/print` is 10 req/min/IP via slowapi. `/health` is unlimited.
+- **Rate limiting**: `/print` is 30 req/min/IP via slowapi (bulk runs of small labels reach about 12/min). `/health` is unlimited.
 - **Input validation**: Pydantic bounds — `width` 8–4096 (multiple of 8), `height` 1–4096, `darkness` 0–15, `speed` 1–4, `copies` 1–99. Bitmap size must match width×height.
 - **Serial path**: `SERIAL_PORT` is regex-validated to `/dev/tty[A-Za-z0-9_]+` at startup.
 - **CORS**: origin allowlist from env. **Never `*`**.
@@ -152,6 +152,13 @@ These run silently on load and let old saved designs keep working. **If you touc
 ### Image processing pipeline
 
 `utils/renderImage.js#processImage`: **upscale → (threshold XOR dither)**. Threshold modes are `"off" | "auto" | "manual"`; when not `"off"`, the dither step is skipped and the Brightness / Dithering / Amount controls hide entirely (hidden, not dimmed — if a control isn't doing work, it isn't shown). Cache keyed by layer id; signature includes every pipeline knob plus the global `gammaCorrect` flag so toggling busts every image-layer cache entry.
+
+### Mailing lists / bulk print
+
+- `utils/mailingList.js` (pure data + CSV), `utils/bulkPrint.js` (the run), `utils/printApi.js` (one `/print` call), `components/MailingListModal.jsx`. Lists live in the IndexedDB `mailingLists` store (v4).
+- **An entry is saved as `lastPrintStatus: 'unknown'` before its label is sent**, and settled after the reply. A crash mid-send must never lead to a silent duplicate. `'unknown'` entries are never printed until the user resolves them.
+- **`renderLayer` in `utils/renderDesign.js` is the only layer-type dispatch.** The on-screen preview, Gallery export and bulk print all use it. Add new layer types there, not in a copy.
+- **Never commit a real address list.** Test data uses invented addresses.
 
 ### Gamma correction
 

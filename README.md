@@ -40,6 +40,8 @@ Made for mailing-label blocks — Postcrossing, the local craft fair, whatever. 
 
 **OCR from image.** Postcrossing hands out new addresses as flat images. The "OCR from image…" button under the address textarea opens a modal that accepts a drag-drop, a clipboard paste, or a file pick — Tesseract.js then OCRs it in your browser and dumps the recognized lines into the textarea, ready for you to fix up. All assets are served same-origin from `/tesseract/` — no third-party calls. The bundle includes English + German + Chinese (simplified & traditional) + Japanese + Russian language packs (≈10 MB compressed) to cover the top Postcrossing origin countries; languages are loaded together and the engine code itself is dynamically imported so the cost is only paid when you click the button.
 
+**Mailing lists and bulk print.** Open a design with an Address layer, click "Mailing list…" under Print, and load a CSV with the columns `name,street,city,state,zip,country`. You can also paste addresses, or OCR them in. Tick who gets a label, step through a preview of each one, then print them all in one run: one label per address, with a Stop button. Each address remembers whether it printed, so a stopped run picks up where it left off without duplicates. If a label's result is unclear, the run stops and asks you to check it. Lists are stored in your browser only, so keep the CSV as your master copy. The app can't tell when the label roll runs out.
+
 ### Typography
 
 18 fonts: Arial Black, Barriecito, Bebas Neue, Boldonse, Bungee, Comic Neue, Courier New, Creepster, Georgia, Great Vibes, Impact, Inter, Jacquarda Bastarda 9, Jersey 10, New Rocker, Press Start 2P, Silkscreen, VT323.
@@ -160,7 +162,7 @@ The frontend does all the rendering. The backend is ~120 lines — it just valid
 
 There is no built-in authentication. The app assumes a trusted network layer in front — Cloudflare Access, a VPN, or LAN-only access. Do not expose the backend directly to the public internet, and do not publish the frontend on a host port when an auth layer is meant to be the only way in: the frontend proxies `/api/print`, so its port is the printer's port.
 
-The backend enforces CORS origin checking, rate limiting (10 requests/minute on `/print`), a 1 MB request size limit, and input validation on all fields.
+The backend enforces CORS origin checking, rate limiting (30 requests/minute on `/print`), a 1 MB request size limit, and input validation on all fields.
 
 ## License
 

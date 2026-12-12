@@ -31,46 +31,46 @@ function deriveLabelDims(design) {
 }
 
 /**
- * Render a serialized design (gallery format) to a fresh HTMLCanvasElement
- * at full label resolution. The canvas is sized labelW × labelH so the
- * pixel buffer matches what the print pipeline would produce — caller can
- * then `toDataURL('image/png')` for export.
- *
- * Mirrors CanvasPreview's render dispatch but is one-shot, free of caching
- * lifecycles, and doesn't touch any DOM other than the offscreen canvases
- * it creates.
+ * Render one layer onto its own label-sized offscreen canvas. The single
+ * dispatch for every path that draws a design — on-screen preview, Gallery
+ * export and bulk printing — so they can't drift apart. Returns the layer
+ * renderer's result (text layers report their measured size).
  */
-export async function renderDesignToCanvas(design) {
-  const { layers } = await deserializeDesign(design);
-  const { labelW, labelH } = deriveLabelDims(design);
+export function renderLayer(off, layer, ditherCache, gammaCorrect) {
+  switch (layer.type) {
+    case 'bigtext': return renderBigTextLayer(off, layer);
+    case 'address': return renderAddressLayer(off, layer);
+    case 'image':   return renderImageLayer(off, layer, ditherCache, gammaCorrect);
+    case 'fill':    return renderFillLayer(off, layer);
+    case 'shape':   return renderShapeLayer(off, layer);
+    case 'text':    return renderTextLayer(off, layer);
+    default:        return undefined;
+  }
+}
 
+/** Render live layers to a fresh labelW × labelH canvas, pixel-for-pixel what
+ *  the Print button reads off the on-screen canvas. */
+export async function renderLayersToCanvas(layers, labelW, labelH, gammaCorrect) {
   const offscreenMap = new Map();
   const ditherCache = makeDitherCache();
-
   for (const layer of layers) {
     if (!layer.visible) continue;
     const off = document.createElement('canvas');
     off.width = labelW;
     off.height = labelH;
-    if (layer.type === 'bigtext') {
-      await renderBigTextLayer(off, layer);
-    } else if (layer.type === 'address') {
-      await renderAddressLayer(off, layer);
-    } else if (layer.type === 'image') {
-      renderImageLayer(off, layer, ditherCache);
-    } else if (layer.type === 'fill') {
-      renderFillLayer(off, layer);
-    } else if (layer.type === 'shape') {
-      renderShapeLayer(off, layer);
-    } else if (layer.type === 'text') {
-      await renderTextLayer(off, layer);
-    }
+    await renderLayer(off, layer, ditherCache, gammaCorrect);
     offscreenMap.set(layer.id, off);
   }
-
   const final = document.createElement('canvas');
   final.width = labelW;
   final.height = labelH;
   xorComposite(final.getContext('2d'), labelW, labelH, layers, offscreenMap);
   return final;
+}
+
+/** Render a serialized design (gallery format) at full label resolution. */
+export async function renderDesignToCanvas(design, gammaCorrect) {
+  const { layers } = await deserializeDesign(design);
+  const { labelW, labelH } = deriveLabelDims(design);
+  return renderLayersToCanvas(layers, labelW, labelH, gammaCorrect);
 }

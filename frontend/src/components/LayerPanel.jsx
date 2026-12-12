@@ -3,7 +3,7 @@ import {
   Eye, EyeOff, Copy, Trash2, Plus,
   RotateCw, RotateCcw, File, Save, FolderOpen, Printer,
   Maximize2, Minimize2, Settings2, Square, Circle, Hexagon,
-  Star, Minus, Pencil,
+  Star, Minus, Pencil, Mails,
 } from 'lucide-react';
 
 /** Right-sidebar layer list and global controls. The top section hosts the
@@ -41,6 +41,7 @@ export default function LayerPanel({
   saveStatus,
   onOpenGallery,
   onPrint,
+  onOpenMailingList,
   printStatus,
   copies,
   onCopiesChange,
@@ -326,6 +327,10 @@ export default function LayerPanel({
               aria-label="Copies"
             />
           </div>
+          <button type="button" className="secondary-btn mailing-list-btn" onClick={onOpenMailingList}>
+            <Mails size={16} />
+            <span>Mailing list…</span>
+          </button>
         </div>
         {printStatus === 'ok' && <p className="status ok">Sent to printer.</p>}
         {printStatus && typeof printStatus === 'object' && (

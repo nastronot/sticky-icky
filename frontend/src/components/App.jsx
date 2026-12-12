@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { encodePrintPayload } from '../utils/epl2.js';
+import { sendPrint } from '../utils/printApi.js';
 import CanvasPreview from './CanvasPreview.jsx';
 import LayerControls from './LayerControls.jsx';
 import LayerPanel from './LayerPanel.jsx';
@@ -24,6 +25,7 @@ import {
   saveSetting,
 } from '../utils/storage.js';
 import Gallery from './Gallery.jsx';
+import MailingListModal from './MailingListModal.jsx';
 import SaveDialog from './SaveDialog.jsx';
 import Settings from './Settings.jsx';
 import PatternEditor from './PatternEditor.jsx';
@@ -298,6 +300,7 @@ export default function App() {
   const [saveStatus, setSaveStatus] = useState(null);   // null | 'saved' | {error}
   const [focusTextNonce, setFocusTextNonce] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [mailingListOpen, setMailingListOpen] = useState(false);
   const [galleryDesigns, setGalleryDesigns] = useState([]);
   // Tracks the identity of the most-recently loaded design so that Save can
   // pre-populate the dialog and re-save into the same record. null = no design
@@ -512,22 +515,8 @@ export default function App() {
       imageData.data, canvas.width, canvas.height, labelW, labelH,
       darkness, speed, copies, xOffset, yOffset,
     );
-    try {
-      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:8765';
-      const res = await fetch(`${apiBase}/print`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const json = await res.json();
-      if (res.ok) {
-        setPrintStatus('ok');
-      } else {
-        setPrintStatus({ error: json.detail ?? 'Unknown error' });
-      }
-    } catch (err) {
-      setPrintStatus({ error: err.message });
-    }
+    const { outcome, error } = await sendPrint(body);
+    setPrintStatus(outcome === 'ok' ? 'ok' : { error });
   }, [labelW, labelH, copies, darkness, speed, xOffset, yOffset]);
 
   const handlePresetIdxChange = useCallback((i) => {
@@ -1078,7 +1067,9 @@ export default function App() {
       // The Address layer's OCR modal owns clipboard images while open —
       // pasting the same image as a regular Image layer at the same time
       // would be confusing. The modal sets this flag for its lifetime.
-      if (isOcrModalOpen()) return;
+      // The mailing-list modal prints the current design, so a stray paste
+      // mustn't add a layer to it.
+      if (isOcrModalOpen() || mailingListOpen) return;
       const t = document.activeElement;
       if (
         t && (
@@ -1105,7 +1096,7 @@ export default function App() {
     };
     document.addEventListener('paste', onPaste);
     return () => document.removeEventListener('paste', onPaste);
-  }, [addImage]);
+  }, [addImage, mailingListOpen]);
 
   // ── Scroll-to-increment on number / range inputs ──────────────────────────
   // Document-level wheel listener: when the cursor is over an <input
@@ -1329,6 +1320,7 @@ export default function App() {
         saveStatus={saveStatus}
         onOpenGallery={handleOpenGallery}
         onPrint={handlePrint}
+        onOpenMailingList={() => setMailingListOpen(true)}
         printStatus={printStatus}
         copies={copies}
         onCopiesChange={setCopies}
@@ -1338,11 +1330,23 @@ export default function App() {
         <Gallery
           designs={galleryDesigns}
           demoMode={demoMode}
+          gammaCorrect={gammaCorrect}
           onLoad={handleLoadDesign}
           onDelete={handleDeleteDesign}
           onToggleFavorite={handleToggleFavorite}
           onImport={handleImportDesign}
           onClose={handleCloseGallery}
+        />
+      )}
+
+      {mailingListOpen && (
+        <MailingListModal
+          layers={layers}
+          labelW={labelW}
+          labelH={labelH}
+          gammaCorrect={gammaCorrect}
+          printSettings={{ darkness, speed, xOffset, yOffset }}
+          onClose={() => setMailingListOpen(false)}
         />
       )}
 

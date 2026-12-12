@@ -94,7 +94,7 @@ export function addressesFromCsv(csv) {
   const addresses = [];
   const warnings = [];
   rows.forEach((row, i) => {
-    const get = col => cleanAddress(row[index.get(col)] ?? '');
+    const get = col => cleanAddress(row[index.get(col)] ?? '').replace(/^'(?='*[=+\-@])/, '');
     const [name, street, city, state, country] =
       ['name', 'street', 'city', 'state', 'country'].map(get);
     let zip = get('zip');
@@ -132,7 +132,11 @@ function addressToRow(text) {
   return [name, rest.join('\n'), '', '', '', ''];
 }
 
-function csvField(v) {
+/** Quote a field as needed. A leading = + - @ would run as a formula when the
+ *  file is opened in a spreadsheet, so it gets a ' guard; addressesFromCsv
+ *  removes exactly one, keeping the round trip lossless. */
+function csvField(value) {
+  const v = /^'*[=+\-@]/.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 }
 

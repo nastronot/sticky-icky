@@ -54,6 +54,15 @@ describe('entriesToCsv', () => {
   });
 });
 
+describe('spreadsheet formulas', () => {
+  it('are neutralised on export and restored on import', () => {
+    const texts = ['=HYPERLINK("http://x")\n+1 Main St\nPearl, MS 39208', "'=x\n@home", "O'Brien\n-5 Rd"];
+    const csv = entriesToCsv(texts.map(makeEntry));
+    for (const cell of parseCsv(csv).flat()) expect(cell).not.toMatch(/^[=+\-@]/);
+    expect(addressesFromCsv(csv).addresses).toEqual(texts);
+  });
+});
+
 describe('lists', () => {
   it('splits pasted text on blank lines', () => {
     expect(splitPastedAddresses('\n A \n1 Main\n\n \n\nB\n2 Main\n')).toEqual(['A\n1 Main', 'B\n2 Main']);

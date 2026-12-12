@@ -1,6 +1,6 @@
 # Bulk address printing — design
 
-Date: 2026-12-03 · Status: draft, awaiting approval
+Date: 2026-12-03 · Status: approved and built 2026-12-11 (v3.7.0)
 
 ## Intent
 
@@ -25,11 +25,11 @@ So the label stock must fit in roughly the right half of a 4×6 back. This chang
   - OCR into a new entry, reusing the existing OCR modal.
 - **Print all:** render the current design once per selected entry, with that entry in the design's Address layer, and print each label in turn.
 - **Resume safely:** each entry records when it was last printed. A run that stops partway can carry on without reprinting labels that already came out.
-- **Backup:** export a list to a `.txt` file and import it back. The browser's storage (IndexedDB) can be wiped by clearing site data, and a family address list is worth keeping.
+- **Import and backup:** load a list from a CSV file and save it back to one. The browser's storage (IndexedDB) can be wiped by clearing site data, and a family address list is worth keeping.
 
 ## Non-goals
 
-- Importing from CSV, phone contacts or spreadsheets.
+- Importing from phone contacts or spreadsheet files other than CSV.
 - Merging list data into layers other than Address (no "Dear {name}" in a Text layer).
 - Automating the return address. That is just another design.
 - Sorting, de-duplication or address validation.
@@ -91,12 +91,20 @@ New IndexedDB store `mailingLists` (keyPath `id`), added in a v3→v4 upgrade. E
 - `include` is the checkbox for "print this one". It defaults to true.
 - `lastPrintedAt` is set **only after `/print` returns OK** for that entry.
 
-### Text format (paste, export and import)
+### CSV format (import and export)
+
+*(Changed 2026-12-11, on approval: CSV replaces the `.txt` import and export.)*
+
+- Columns: `name,street,city,state,zip,country`, found by header name in any order. Extra columns are ignored. `country` is optional.
+- A row becomes: name, street, `City, ST ZIP`, then country if there is one.
+- Import adds to the open list and **skips addresses already in it**, so loading the same file twice is harmless and printed marks survive.
+- A 4-digit US ZIP gets its leading zero back (spreadsheets drop it). Rows with blank fields or too many columns import with a warning.
+- An address the columns can't describe keeps all its lines in `street`, so saving and loading loses nothing.
+
+### Text format (paste only)
 
 - Addresses are separated by one or more blank lines.
 - Lines inside an address are kept as typed, with spaces trimmed from each end.
-- Export writes the same format, so an exported file can be pasted straight back in.
-- Import adds entries to the open list. It does not replace them.
 
 ### UI
 
@@ -117,7 +125,7 @@ New IndexedDB store `mailingLists` (keyPath `id`), added in a v3→v4 upgrade. E
     - "Clear printed marks"
     - **Print selected (N)**
     - "Skip already printed" (on by default)
-  - **Export .txt / Import .txt**
+  - **Load CSV / Save CSV**
 
 ### Print run
 
@@ -130,6 +138,7 @@ New IndexedDB store `mailingLists` (keyPath `id`), added in a v3→v4 upgrade. E
    3. Pack with `encodePrintPayload`, using the current darkness, speed, xOffset and yOffset settings, with `copies = 1`.
    4. Send `POST /print` and **wait for the reply** before starting the next entry.
    5. On OK, set `lastPrintedAt` and save the list straight away, so a page reload mid-run loses nothing.
+   Just before step 4 the entry is saved as `'unknown'` *(added in the build)*, so a page that dies mid-send can't cause a duplicate.
 3. **Progress:** shows "12 / 48 — The Smiths". A **Stop** button finishes the label in flight and then stops.
 4. **On any error,** stop the run and show which entry failed and why. What happens to that entry depends on whether its label could have printed:
    - **Certainly not printed** (a 4xx reply, such as validation or 429): leave the entry unmarked. Pressing Print again resumes from it.
@@ -156,13 +165,9 @@ The table shows printed marks with their date. When every included entry is alre
 
 The bulk label must be **pixel-identical** to what the normal Print button sends for the same design and address.
 
-- **Fix `renderDesignToCanvas` for real.** Today it ignores two things the on-screen canvas uses:
-  - the global `gammaCorrect` setting
-  - custom fill patterns
-
-  Give it both, so its output matches `CanvasPreview`. The on-screen canvas is the correct reference.
+- **Fix `renderDesignToCanvas` for real.** Today it ignores the global `gammaCorrect` setting, which the on-screen canvas uses. *(Corrected in the build: custom fill patterns already worked, because both paths read the same pattern registry.)* Both now draw through one shared `renderLayer`, so they can't drift apart. The on-screen canvas is the correct reference.
 - **Gallery thumbnails and PNG exports will change** to match what actually prints. That is intended. Do **not** add a flag, a fallback or a compatibility path that keeps the old output.
-- **Add a test** comparing `renderDesignToCanvas` against the preview's output on a design that has an Address layer, a custom pattern, and `gammaCorrect` turned on.
+- *(Not added to the repo: the unit tests have no browser canvas. Checked by hand in headless Chromium on 2026-12-11, where the bulk and normal payloads were identical.)* **Add a test** comparing `renderDesignToCanvas` against the preview's output on a design that has an Address layer, a custom pattern, and `gammaCorrect` turned on.
 
 ### Backend
 

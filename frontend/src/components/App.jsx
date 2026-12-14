@@ -140,6 +140,7 @@ function makeAddressLayer() {
     visible: true,
     text: '',
     postcrossingId: '',
+    border: true,
     font: 'Inter',
     bold: true,
     italic: false,

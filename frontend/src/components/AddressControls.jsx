@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bold, ScanText } from 'lucide-react';
-import PatternPicker from './PatternPicker.jsx';
 import OcrModal from './OcrModal.jsx';
 import {
   ADDRESS_MAX_LINES,
@@ -180,10 +179,15 @@ export default function AddressControls({ layer, onChange, focusTextNonce }) {
         />
       </label>
 
-      <PatternPicker
-        value={layer.fillPattern}
-        onChange={v => set({ fillPattern: v })}
-      />
+      <div className="control-group">
+        <span>Border</span>
+        <div className="btn-group">
+          <button
+            className={layer.border !== false ? 'active' : ''}
+            onClick={() => set({ border: layer.border === false })}
+          >{layer.border !== false ? 'On' : 'Off'}</button>
+        </div>
+      </div>
 
       <div className="control-group">
         <span>Invert</span>

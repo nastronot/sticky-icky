@@ -142,6 +142,7 @@ These run silently on load and let old saved designs keep working. **If you touc
 - `type:"fill"` layers → promoted to `type:"shape", shapeKind:"rectangle"`.
 - Legacy short pattern ids (`"solid"`, `"waves"`…) → mapped to `default-*` via `mapLegacyPatternId`. Unknown ids fall back to `default-solid` in `getPattern`.
 - Address layers' stored `x`/`y`/`width`/`height`/`rotation` are ignored at render time — Address occupies the full label.
+- Address layers' stored `fillPattern` is ignored: their text is always solid (the picker was removed in 3.8.0). A missing `border` field means the frame is on.
 - Image layers' obsolete `edgeEnabled` / `edgeStrength` / `upscaleFactor:4` fields (Sobel edge detection, removed) are accepted but ignored.
 - `presetIdx` (numeric index) → resolved to stable `presetId` against the current dropdown. Out-of-range falls back to Custom with stored `customW`/`customH`/`labelW`/`labelH`.
 - `demoSafe` field is backfilled to `false` on first load and persisted back (silent one-time per record).

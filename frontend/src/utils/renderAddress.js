@@ -1,6 +1,5 @@
 import { applyFont, drawLine } from './textFitting.js';
 import { applyDither } from './dither.js';
-import { createCanvasPattern } from './patterns.js';
 import { parseCountryCode, getFlagImage } from './flags.js';
 
 export const ADDRESS_MAX_LINES = 7;
@@ -198,7 +197,7 @@ export async function renderAddressLayer(canvas, layer) {
   ctx.clearRect(0, 0, W, H);
   if (W <= 0 || H <= 0) return;
 
-  const { font, bold, italic, sizeScale, fillPattern, invert, ditherAlgo, ditherAmount } = layer;
+  const { font, bold, italic, sizeScale, border, invert, ditherAlgo, ditherAmount } = layer;
 
   await document.fonts.load(`${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}40px "${font}"`);
 
@@ -217,9 +216,6 @@ export async function renderAddressLayer(canvas, layer) {
 
   const lines = splitAddressLines(layer.text);
   const hasText = lines.some(l => l.length > 0);
-
-  const patId = fillPattern ?? 'default-solid';
-  const usePattern = patId !== 'solid' && patId !== 'default-solid';
 
   // ── Auto-fit and measure the actual text block ─────────────────────────
   // We need the block dimensions before we can decide the address rect,
@@ -289,61 +285,35 @@ export async function renderAddressLayer(canvas, layer) {
   const interiorW = addressW - 2 * ADDRESS_BORDER;
   const interiorH = addressH - 2 * ADDRESS_BORDER;
 
-  // ── Address text + fill ────────────────────────────────────────────────
+  // ── Address text (always solid black; fill patterns were removed) ─────
   if (!hasText) {
     if (invert && interiorW > 0 && interiorH > 0) {
-      ctx.fillStyle = usePattern ? createCanvasPattern(ctx, patId) : 'black';
+      ctx.fillStyle = 'black';
       ctx.fillRect(interiorX, interiorY, interiorW, interiorH);
     }
   } else if (textRender && textW > 0 && textH > 0) {
     const { size, lineH, gap, maxAscent, totalH } = textRender;
-
-    const drawText = () => {
-      applyFont(ctx, size, font, !!bold, !!italic);
-      ctx.textBaseline = 'alphabetic';
-      // Left-justify the block: text starts at innerTextPad from the left
-      // border. When the address shrinks to wrap the text exactly,
-      // blockW === textW and there's no horizontal slack. When the banner
-      // forces a wider address, the slack falls on the right side.
-      const blockStartX = textX;
-      const startY = textY + (textH - totalH) / 2;
-      for (let i = 0; i < lines.length; i++) {
-        const yy = startY + i * (lineH + gap) + maxAscent;
-        drawLine(ctx, lines[i], blockStartX, yy, 0, null);
-      }
-    };
-
     if (invert) {
-      if (usePattern) {
-        ctx.fillStyle = createCanvasPattern(ctx, patId);
-        ctx.fillRect(interiorX, interiorY, interiorW, interiorH);
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.fillStyle = 'black';
-        drawText();
-        ctx.globalCompositeOperation = 'source-over';
-      } else {
-        ctx.fillStyle = 'black';
-        ctx.fillRect(interiorX, interiorY, interiorW, interiorH);
-        ctx.fillStyle = 'white';
-        drawText();
-      }
-    } else {
-      if (usePattern) {
-        ctx.fillStyle = 'black';
-        drawText();
-        ctx.globalCompositeOperation = 'source-in';
-        ctx.fillStyle = createCanvasPattern(ctx, patId);
-        ctx.fillRect(interiorX, interiorY, interiorW, interiorH);
-        ctx.globalCompositeOperation = 'source-over';
-      } else {
-        ctx.fillStyle = 'black';
-        drawText();
-      }
+      ctx.fillStyle = 'black';
+      ctx.fillRect(interiorX, interiorY, interiorW, interiorH);
+    }
+    applyFont(ctx, size, font, !!bold, !!italic);
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = invert ? 'white' : 'black';
+    // Left-justify the block: text starts at innerTextPad from the left
+    // border. When the address shrinks to wrap the text exactly, blockW ===
+    // textW and there's no horizontal slack. When the banner forces a wider
+    // address, the slack falls on the right side.
+    const startY = textY + (textH - totalH) / 2;
+    for (let i = 0; i < lines.length; i++) {
+      drawLine(ctx, lines[i], textX, startY + i * (lineH + gap) + maxAscent, 0, null);
     }
   }
 
   // ── Address border (1-dot frame) ───────────────────────────────────────
-  drawAddressBorder(ctx, addressX, addressY, addressW, addressH);
+  // Off only when switched off: older layers have no `border` field and
+  // keep their frame. The layout is the same either way.
+  if (border !== false) drawAddressBorder(ctx, addressX, addressY, addressW, addressH);
 
   // ── Banner (drawn last so it overlays the address top border) ─────────
   if (banner) drawBanner(ctx, banner, addressX, bannerY);

@@ -197,7 +197,7 @@ export async function renderAddressLayer(canvas, layer) {
   ctx.clearRect(0, 0, W, H);
   if (W <= 0 || H <= 0) return;
 
-  const { font, bold, italic, sizeScale, border, invert, ditherAlgo, ditherAmount } = layer;
+  const { font, bold, italic, sizeScale, border, align, invert, ditherAlgo, ditherAmount } = layer;
 
   await document.fonts.load(`${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}40px "${font}"`);
 
@@ -292,7 +292,7 @@ export async function renderAddressLayer(canvas, layer) {
       ctx.fillRect(interiorX, interiorY, interiorW, interiorH);
     }
   } else if (textRender && textW > 0 && textH > 0) {
-    const { size, lineH, gap, maxAscent, totalH } = textRender;
+    const { size, lineH, gap, maxAscent, totalH, lineWidths } = textRender;
     if (invert) {
       ctx.fillStyle = 'black';
       ctx.fillRect(interiorX, interiorY, interiorW, interiorH);
@@ -300,13 +300,13 @@ export async function renderAddressLayer(canvas, layer) {
     applyFont(ctx, size, font, !!bold, !!italic);
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = invert ? 'white' : 'black';
-    // Left-justify the block: text starts at innerTextPad from the left
-    // border. When the address shrinks to wrap the text exactly, blockW ===
-    // textW and there's no horizontal slack. When the banner forces a wider
-    // address, the slack falls on the right side.
+    // Left (default): every line starts at innerTextPad from the left
+    // border. Center: each line is centered in the text box. The box wraps
+    // the widest line, so that line sits in the same place either way.
     const startY = textY + (textH - totalH) / 2;
     for (let i = 0; i < lines.length; i++) {
-      drawLine(ctx, lines[i], textX, startY + i * (lineH + gap) + maxAscent, 0, null);
+      const x = align === 'center' ? textX + (textW - lineWidths[i]) / 2 : textX;
+      drawLine(ctx, lines[i], x, startY + i * (lineH + gap) + maxAscent, 0, null);
     }
   }
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bold, ScanText } from 'lucide-react';
+import { AlignCenter, AlignLeft, Bold, ScanText } from 'lucide-react';
 import OcrModal from './OcrModal.jsx';
 import {
   ADDRESS_MAX_LINES,
@@ -178,6 +178,24 @@ export default function AddressControls({ layer, onChange, focusTextNonce }) {
           onChange={e => set({ sizeScale: Number(e.target.value) / 100 })}
         />
       </label>
+
+      <div className="control-group">
+        <span>Align</span>
+        <div className="btn-group">
+          <button
+            className={layer.align !== 'center' ? 'active' : ''}
+            onClick={() => set({ align: 'left' })}
+            title="Align lines left"
+            aria-label="Align lines left"
+          ><AlignLeft size={16} /></button>
+          <button
+            className={layer.align === 'center' ? 'active' : ''}
+            onClick={() => set({ align: 'center' })}
+            title="Center each line"
+            aria-label="Center each line"
+          ><AlignCenter size={16} /></button>
+        </div>
+      </div>
 
       <div className="control-group">
         <span>Border</span>

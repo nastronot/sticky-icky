@@ -141,6 +141,7 @@ function makeAddressLayer() {
     text: '',
     postcrossingId: '',
     border: true,
+    align: 'left',
     font: 'Inter',
     bold: true,
     italic: false,

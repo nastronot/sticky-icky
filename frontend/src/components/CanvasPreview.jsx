@@ -168,9 +168,18 @@ const CanvasPreview = forwardRef(function CanvasPreview(
         // identity when only siblings are patched.
         if (!sizeChanged && lastMap.get(layer.id) === layer) continue;
 
-        const measured = await renderLayer(off, layer, ditherCache, gammaCorrect);
+        // Render into a fresh canvas and swap it in only if this pass is
+        // still current. Renderers await fonts mid-draw, so a superseded
+        // pass sharing `off` would paint its stale layer over the new one
+        // (an empty Address left its 1-dot frame on the printed label).
+        if (cancelled) return;
+        const next = document.createElement('canvas');
+        next.width = labelW;
+        next.height = labelH;
+        const measured = await renderLayer(next, layer, ditherCache, gammaCorrect);
+        if (cancelled) return;
+        map.set(layer.id, next);
         if (layer.type === 'text') {
-          if (cancelled) return;
           // Self-correct stale bounding-box dims after fonts load. Stable
           // after one extra render: next pass measures the same dims and
           // skips the patch.

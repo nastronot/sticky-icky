@@ -114,7 +114,8 @@ P{copies}\r\n                              — print N copies
 - `docker-compose.yml` — local testing, builds from source, frontend on `localhost:3000`.
 - `docker-compose.prod.yml` — Synology NAS (arda), pulls GHCR images, reads `.env` for `CORS_ORIGINS`, passes `/dev/ttyUSB0` into the backend.
   - **No host port, on purpose.** The frontend joins the external `edge` network and the Cloudflare tunnel routes `sticky.example.com` → `http://sticky-icky-frontend:80`. Until 2026-11-07 it published `3000:80`, which let any LAN device print without passing Cloudflare Access. **Never re-add `ports:` here.** Verify from the LAN: `curl http://<arda-lan-ip>:3000/` must be refused.
-  - **Fixed `container_name`s** (`sticky-icky-frontend`, `sticky-icky-backend`): the tunnel route and Watchtower on arda follow these names. Watchtower was started by hand with `docker run … containrrr/watchtower --interval 300 --cleanup sticky-icky-frontend sticky-icky-backend`; rename a container and both silently lose it.
+  - **Fixed `container_name`s** (`sticky-icky-frontend`, `sticky-icky-backend`): the tunnel route follows the frontend's name; rename it and the route silently breaks.
+  - **Deploys are manual since 2026-12-16** (Watchtower was removed from arda). Pushing to `main` only builds the images. When the build finishes: `ssh arda 'bash -lc "cd /volume1/docker/sticky-icky && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d"'`
 
 ### Security
 
